@@ -97,16 +97,18 @@ Past the backend work, I mapped how driver identity actually flows across three 
   title: 'Cosmic Flow: Mobile App Platform',
   status: 'In development',
   shortDescription:
-    'A mobile app I\'m building to learn system design by doing it, one layer at a time. React Native client, Express API on MongoDB and Redis, a Next.js admin, and a shared design system, all in one TypeScript monorepo.',
-  longDescription: `I started Cosmic Flow to get better at system design, and I wanted to learn it by building something real instead of whiteboarding hypotheticals. The goal is to go deep on every layer, including the ones I haven't touched at work. It's also the project where the creative side is entirely mine, from the brand to the interface to the product, and that's a big part of why I love it.
+    'An astrology and cycle-tracking mobile app I\'m building from the ground up, spanning a React Native client, Express API, MongoDB and Redis backend, Next.js admin, and shared design system in a TypeScript monorepo.',
+  longDescription: `Cosmic Flow brings menstrual cycle tracking and astrology together in a mobile experience. I'm building it independently, owning everything from product architecture and data modeling through backend development, AI integration, and the supporting frontend infrastructure.
 
-The system design came first. I worked through requirements, entities, API, storage and architecture before writing code, which left me with seven entities to model. Five live in MongoDB. The other two are derived, so they live only in Redis with TTLs and are cheap to lose. Mongo is a hard dependency at boot and Redis is not, so a cache outage degrades those routes instead of taking the API down.
+I started with the system design, working through requirements, entities, API structure, and infrastructure before moving into implementation. The resulting data model has seven core entities. Five are persisted in MongoDB, while two are derived and managed in Redis with TTLs. MongoDB is a required dependency at startup, but Redis is optional, allowing the API to continue operating if the cache becomes unavailable rather than treating an outage as a critical failure.
 
-Auth and security got the same attention. Phone and SMS login sits behind an AuthProvider interface, so I can swap providers without touching the routes. Sensitive profile fields are encrypted at rest and the API is rate limited. I wrote tests for each of those pieces, plus token handling and error handling, and the auth suite turned up two bugs I fixed right away.
+Authentication and security are built into the foundation. Phone and SMS verification sits behind a provider abstraction, keeping authentication providers independent of the API's route logic. Sensitive profile fields are encrypted at rest, API endpoints are rate limited, and authentication, token handling, and error handling have dedicated test coverage. That coverage has already caught a couple of issues early in development.
 
-On the front end, the mobile app and the admin share one design token package and one icon library, so a change to a color or an icon lands in one place.
+I'm also working through how AI should fit into reading generation. Not every part of a reading needs an LLM call: cycle phase is identified through deterministic logic, and its reference content, including symptoms, energy patterns, and rest considerations, is reusable rather than regenerated for each user. AI is reserved for the dynamic, interpretive work: reading current planetary placements against a sun sign and synthesizing that with cycle context into a cohesive reading. Rather than generating each user's reading on demand, I'm exploring an overnight batch process that prepares fresh sign-level interpretations several days ahead, providing a buffer if a generation run fails. Individual readings can then be assembled from that pre-generated content without requiring a new generation call on every request.
 
-It's still in development, and I'm keeping v1 to a working core on purpose. Finishing a smaller thing teaches me more than half-building a bigger one.`,
+The frontend architecture is designed around shared foundations. The React Native app and Next.js admin will use the same design system, including reusable components, typography, themes, design tokens, and icons. Keeping those resources in shared packages means improvements can carry across both applications rather than being implemented twice.
+
+The project is currently in its early implementation stages, with backend development taking priority before the full frontend buildout. I'm keeping the initial release focused on getting the core experience and underlying architecture right before expanding the feature set.`,
   techStack: ['React Native', 'Expo', 'TypeScript', 'Express', 'MongoDB', 'Redis', 'Next.js', 'shadcn/ui'],
   imgSrc: '/images/cosmic-flow.webp',
   ogImage: '/images/cosmic-flow-og.jpg',

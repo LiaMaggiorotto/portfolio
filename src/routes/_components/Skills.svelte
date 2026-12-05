@@ -103,7 +103,7 @@
   </div>
 
   {#if reduceMotion}
-    <!-- Static, wrapped row - no motion -->
+    <!-- Static, wrapped row, no motion -->
     <div class="flex flex-wrap justify-center gap-x-[40px] gap-y-[28px] max-w-5xl mx-auto px-[1.5rem]">
       {#each skills as skill}
         <div class="Skills-chip flex flex-col items-center gap-[10px] w-[88px]">

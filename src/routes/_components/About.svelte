@@ -42,7 +42,7 @@
 
     <p class="text-mocha-latte leading-relaxed font-[fraunces] italic text-lg">
       It's not just what I build.<br />
-      It's how I build - with curiosity, care, and collaboration.
+      It's how I build: with curiosity, care, and collaboration.
     </p>
 
     <p class="text-espresso-martini leading-relaxed text-sm opacity-80">
