@@ -43,6 +43,36 @@ Cordish Companies | April 2019 - August 2020
 - General Assembly: Software Engineering Immersive.
 - Columbia College: Associate of Arts.
 
+## 1b. Property management career (earlier roles, from Lia's LinkedIn)
+Lia worked in multifamily property management from October 2014 to August 2020, about six years in total, before moving into software engineering. This adds detail to the "Previous career: Property Management" section above.
+
+**Property Manager, The Cordish Companies** (Apr 2019 - Aug 2020, 1 yr 5 mos)
+- Managed operations for an $86M luxury high-rise community in downtown Kansas City, overseeing 307 apartment homes, 330,000 square feet, and a team of 14 associates.
+- Exceeded projected rent growth by 150% (5% actual vs. 2% projected), increasing annual revenue through vacancy forecasting, targeted pricing strategy, and resident retention initiatives.
+- Achieved 100% leased occupancy, a record-breaking leasing milestone for the property, in August 2020.
+- Directed daily operations across leasing, resident experience, maintenance coordination, financial performance, and team leadership.
+
+**Assistant Community Manager, Flaherty & Collins Properties** (Jul 2018 - Apr 2019, 10 mos, Union Berkley Riverfront)
+- Managed financial reporting, rent collections, deposits, and delinquency reporting for a luxury multifamily community.
+- Reduced delinquency to under 2% through proactive collections and resident account management.
+- Presented with the AAKC Crystal Merit Award as Best Assistant Manager and contributed to the award winning Kansas City Management Team of the Year (2018).
+- Supported property operations, budgeting, resident relations, and team leadership during rapid community growth.
+
+**MAC Property Management** (3 yrs 9 mos total, Kansas City Metropolitan Area)
+
+Resident Services Manager (Sep 2016 - Jun 2018, 1 yr 10 mos)
+- Recruited, trained, and developed Resident Services team members across multiple Kansas City communities.
+- Partnered with maintenance leadership to reduce outstanding service requests by 67% through operational process improvements.
+- Assumed responsibility for the remaining 29% of the Kansas City portfolio within six months, ultimately supporting operations across all 30 apartment communities.
+- Scored a 4.7 out of 5 during Star Leaderships team satisfaction evaluation.
+
+Leasing Consultant (Mar 2015 - Sep 2016, 1 yr 7 mos)
+- Consistently exceeded leasing and resident satisfaction goals while managing prospective resident tours, lease negotiations, and renewals.
+- Built strong relationships with residents, contributing to high retention and occupancy rates.
+
+Marketing Intern (Oct 2014 - Mar 2015, 6 mos)
+- Supported community marketing initiatives, social media campaigns, resident events, and leasing outreach while developing foundational experience in multifamily operations.
+
 ## 2. Technical Experience
 
 My strongest programming language is JavaScript, not TypeScript. I have substantial professional experience with TypeScript, but I want that distinction represented accurately.
@@ -152,6 +182,37 @@ This is a particularly good example of how I approach engineering: understanding
 
 Important: These were issues identified during development and verification. Do not characterize them as production incidents or assign an invented financial value to them.
 
+## 3b. Additional detail on selected projects
+Further detail from Lia's project notes. It adds to the summaries above and does not replace them.
+
+**CDLLife SEO Job Platform (detail)**
+- Contributed to the SvelteKit platform serving approximately 38,000 SEO-indexable job pages.
+- Implemented sitemap generation and Google Jobs integration to support search engine discovery.
+- Helped replace the previous Jobiak implementation with the new platform.
+- Achieved Lighthouse scores of 100 on relevant optimized pages.
+
+**Quick Hitter Lead Validation (detail)**
+- Context: Quick Hitter lead intake, where legitimate driver leads were being incorrectly classified as unqualified.
+- Problem: A regex-based validation rule incorrectly flagged normal driver names as invalid, causing legitimate leads to be removed from the pipeline.
+- Investigated the validation behavior against real lead data and traced the issue to regex evaluation occurring before whitespace was trimmed.
+- Corrected the validation logic so legitimate names were no longer incorrectly rejected.
+- Reduced validation false positives by roughly 75 to 80 percent.
+- The overall unqualified-lead rate fell from 32.77% to 24.23% over the following three months.
+- Estimated recovery of approximately 3,000 valid leads per month.
+
+**SMS Deliverability Infrastructure (detail)**
+- Context: A deliverability ledger designed to provide better visibility into SMS delivery outcomes.
+- Problem: The historical dataset contained approximately 2,772,975 lifetime messages, with 539,931 classified as errors (about 19.5%). The existing system lacked reliable visibility into how those outcomes were being recorded.
+- Built and backfilled the deliverability ledger in development, then verified its behavior against historical message data.
+- Identified and corrected multiple issues before production enablement, including Twilio synchronization, code-tier handling, suppression windows, and strike-clearing logic.
+- These were pre-production findings, not production incidents. Do not attach a financial value to them.
+
+**Platform Modernization (detail)**
+- Balancing maintainability with production dependencies that could not all move at once.
+- Moved legacy application infrastructure toward supported Node.js and TypeScript versions.
+- Completed a SvelteKit-to-Next.js migration spanning more than 70 files.
+- Improved build and deployment reliability as part of the modernization work.
+
 ## 4. How I Think and Work
 
 This is one of the most important sections. I don't want the chatbot to sound like a generic engineering resume. I want it to communicate how I actually approach problems.
@@ -202,7 +263,7 @@ I don't believe every problem needs an LLM. I distinguish between deterministic 
 **Portfolio**
 - https://liamaggiorotto.com
 - Personal engineering portfolio showcasing professional work, technical thinking, and projects.
-- Includes the interactive chatbot we're currently developing.
+- Includes this interactive chatbot.
 
 ## 7. Career Goals
 
