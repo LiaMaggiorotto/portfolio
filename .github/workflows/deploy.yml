@@ -37,6 +37,7 @@ jobs:
       - name: Build
         env:
           BASE_PATH: ${{ steps.pages.outputs.base_path }}
+          VITE_CHAT_API_URL: ${{ vars.CHAT_API_URL }}
         run: npm run build
 
       - name: Upload build artifact

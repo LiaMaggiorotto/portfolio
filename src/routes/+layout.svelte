@@ -4,6 +4,7 @@
   import "@fontsource/fira-mono/400.css";
   import "@fontsource/fira-mono/700.css";
   import "../app.css";
+  import ChatWidget from "./_components/ChatWidget.svelte";
 
   let { children } = $props();
 </script>
@@ -15,6 +16,8 @@
     {@render children()}
   </div>
 </div>
+
+<ChatWidget />
 
 <style>
   .skip-link {

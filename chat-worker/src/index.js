@@ -1,0 +1,100 @@
+import Anthropic from "@anthropic-ai/sdk";
+import { SYSTEM_PROMPT } from "./prompt.js";
+
+const MODEL = "claude-haiku-5-5";
+const MAX_MESSAGES = 10;
+const MAX_CHARS = 500;
+const MAX_BODY_BYTES = 20_000;
+
+function corsFor(origin, env) {
+  const allowed = (env.ALLOWED_ORIGINS || "")
+    .split(",")
+    .map((s) => s.trim())
+    .filter(Boolean);
+  if (!allowed.includes(origin)) return null;
+  return {
+    "Access-Control-Allow-Origin": origin,
+    "Access-Control-Allow-Methods": "POST, OPTIONS",
+    "Access-Control-Allow-Headers": "Content-Type",
+    "Access-Control-Max-Age": "86400",
+    Vary: "Origin",
+  };
+}
+
+const reply = (status, text, headers = {}) =>
+  new Response(JSON.stringify({ error: text }), {
+    status,
+    headers: { "Content-Type": "application/json", ...headers },
+  });
+
+export default {
+  async fetch(request, env) {
+    const cors = corsFor(request.headers.get("Origin") ?? "", env);
+    if (!cors) return new Response("Forbidden", { status: 403 });
+
+    if (request.method === "OPTIONS") return new Response(null, { status: 204, headers: cors });
+    if (request.method !== "POST") return reply(405, "Method not allowed", cors);
+    if (!env.ANTHROPIC_API_KEY) return reply(500, "Not configured", cors);
+
+    // Per-IP rate limit (Cloudflare rate limiting binding, see wrangler.toml).
+    if (env.CHAT_LIMITER) {
+      const ip = request.headers.get("CF-Connecting-IP") ?? "unknown";
+      const { success } = await env.CHAT_LIMITER.limit({ key: ip });
+      if (!success) return reply(429, "Too many requests", cors);
+    }
+
+    const raw = await request.text();
+    if (raw.length > MAX_BODY_BYTES) return reply(413, "Too large", cors);
+
+    let body;
+    try {
+      body = JSON.parse(raw);
+    } catch {
+      return reply(400, "Bad request", cors);
+    }
+
+    const messages = (Array.isArray(body.messages) ? body.messages : [])
+      .filter(
+        (m) =>
+          m && (m.role === "user" || m.role === "assistant") && typeof m.content === "string",
+      )
+      .slice(-MAX_MESSAGES)
+      .map((m) => ({ role: m.role, content: m.content.slice(0, MAX_CHARS) }));
+
+    if (messages.length === 0 || messages[0].role !== "user") {
+      return reply(400, "Bad request", cors);
+    }
+
+    const client = new Anthropic({ apiKey: env.ANTHROPIC_API_KEY });
+    const stream = client.messages.stream({
+      model: MODEL,
+      max_tokens: 700,
+      system: [{ type: "text", text: SYSTEM_PROMPT, cache_control: { type: "ephemeral" } }],
+      messages,
+    });
+
+    const enc = new TextEncoder();
+    const readable = new ReadableStream({
+      async start(controller) {
+        stream.on("text", (t) => controller.enqueue(enc.encode(t)));
+        try {
+          await stream.finalMessage();
+        } catch {
+          controller.enqueue(enc.encode("\n\nSomething went wrong. Please try again."));
+        }
+        controller.close();
+      },
+      cancel() {
+        stream.abort();
+      },
+    });
+
+    return new Response(readable, {
+      headers: {
+        ...cors,
+        "Content-Type": "text/plain; charset=utf-8",
+        "Cache-Control": "no-store",
+      },
+    });
+  },
+};
