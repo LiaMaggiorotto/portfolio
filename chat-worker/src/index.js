@@ -5,6 +5,8 @@ const MODEL = "claude-haiku-5-5";
 const MAX_MESSAGES = 10;
 const MAX_CHARS = 500;
 const MAX_BODY_BYTES = 20_000;
+const UNAVAILABLE =
+  "Chat isn't available right now. Please connect with Lia on LinkedIn (linkedin.com/in/liamaggiorotto) or email liamaggiorotto@gmail.com.";
 
 function corsFor(origin, env) {
   const allowed = (env.ALLOWED_ORIGINS || "")
@@ -79,8 +81,9 @@ export default {
         stream.on("text", (t) => controller.enqueue(enc.encode(t)));
         try {
           await stream.finalMessage();
-        } catch {
-          controller.enqueue(enc.encode("\n\nSomething went wrong. Please try again."));
+        } catch (err) {
+          console.error("Anthropic request failed:", err?.status, err?.message);
+          controller.enqueue(enc.encode("\n\n" + UNAVAILABLE));
         }
         controller.close();
       },

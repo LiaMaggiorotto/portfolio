@@ -2,6 +2,8 @@
   import { tick } from "svelte";
 
   const API_URL = import.meta.env.VITE_CHAT_API_URL;
+  const UNAVAILABLE =
+    "Chat isn't available right now. Please connect with Lia on LinkedIn (linkedin.com/in/liamaggiorotto) or email liamaggiorotto@gmail.com.";
 
   const suggestions = [
     "What is Lia best at?",
@@ -48,10 +50,11 @@
       });
 
       if (!res.ok || !res.body) {
+        console.error("Chat request failed with status", res.status);
         messages[replyIndex].content =
           res.status === 429
             ? "Lots of questions at once. Give it a minute and try again."
-            : "Something went wrong. Please try again.";
+            : UNAVAILABLE;
         return;
       }
 
@@ -64,7 +67,7 @@
         scrollDown();
       }
     } catch {
-      messages[replyIndex].content = "Could not reach the server. Please try again.";
+      messages[replyIndex].content = UNAVAILABLE;
     } finally {
       loading = false;
     }

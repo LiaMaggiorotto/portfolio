@@ -1,6 +1,7 @@
 name = "portfolio-chat"
 main = "src/index.js"
 compatibility_date = "2026-12-01"
+workers_dev = true
 
 [vars]
 # Browser origins allowed to call the API. For local dev, override in .dev.vars.
