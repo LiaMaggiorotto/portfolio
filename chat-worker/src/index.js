@@ -74,7 +74,7 @@ export default {
       // Haiku 5.5 thinks by default and thinking counts toward max_tokens.
       // Answers come from a fixed knowledge base, so thinking is off.
       thinking: { type: "disabled" },
-      system: [{ type: "text", text: SYSTEM_PROMPT, cache_control: { type: "ephemeral" } }],
+      system: [{ type: "text", text: SYSTEM_PROMPT, cache_control: { type: "ephemeral", ttl: "1h" } }],
       messages,
     });
 

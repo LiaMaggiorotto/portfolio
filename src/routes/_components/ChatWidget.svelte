@@ -124,7 +124,7 @@
 
         <div class="messages" bind:this={listEl} aria-live="polite">
           <div class="bubble bot">
-            Hi! I can help you get a better sense of how Lia works as an engineer. Ask me anything!
+            Hi! Consider me your guide to all things Lia. I can help you get a better sense of how she works as an engineer. Ask me anything!
           </div>
 
           {#each messages as m}
