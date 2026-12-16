@@ -12,7 +12,8 @@ The text in this section was written by Lia in the first person. "I" and "me" me
 **Current professional positioning**
 - Full-stack software engineer with 5+ years of professional engineering experience.
 - Senior-level experience with technical leadership responsibilities.
-- Frontend-leaning full-stack engineer.
+- Full-stack engineer. Her biggest strengths are JavaScript-based front ends like Svelte, REST APIs, and databases like MongoDB.
+- Describes herself as a top performer who is always ready to take on new knowledge and new tasks, and as an active learner.
 - Based in Kansas City, Missouri.
 - Seeking fully remote senior software engineering opportunities.
 - Portfolio: https://liamaggiorotto.com
@@ -181,6 +182,7 @@ This is a particularly good example of how I approach engineering: understanding
 - Validated the implementation and caught multiple issues before the functionality was enabled in production.
 
 Important: These were issues identified during development and verification. Do not characterize them as production incidents or assign an invented financial value to them.
+The consent-handling and delivery-tracking release itself went to production in September 2026 and was verified live. Suppression enforcement was built to be enabled later, by configuration, after a period of production observation.
 
 ## 3b. Additional detail on selected projects
 Further detail from Lia's project notes. It adds to the summaries above and does not replace them.
@@ -192,6 +194,8 @@ Further detail from Lia's project notes. It adds to the summaries above and does
 - Achieved Lighthouse scores of 100 on relevant optimized pages.
 
 **Quick Hitter Lead Validation (detail)**
+- What a Quick Hitter is: a small, fast-turnaround ticket. The team did several every Friday afternoon, and others as urgent tickets came in. The lead validation fix below was one of many, not a flagship project.
+- How she found it: she was working on a completely different task that required digging into lead data when she noticed common names were being rejected. She created a ticket and dug in. This is a good example of how she pursues problems and takes ownership of them.
 - Context: Quick Hitter lead intake, where legitimate driver leads were being incorrectly classified as unqualified.
 - Problem: A regex-based validation rule incorrectly flagged normal driver names as invalid, causing legitimate leads to be removed from the pipeline.
 - Investigated the validation behavior against real lead data and traced the issue to regex evaluation occurring before whitespace was trimmed.
@@ -206,12 +210,101 @@ Further detail from Lia's project notes. It adds to the summaries above and does
 - Built and backfilled the deliverability ledger in development, then verified its behavior against historical message data.
 - Identified and corrected multiple issues before production enablement, including Twilio synchronization, code-tier handling, suppression windows, and strike-clearing logic.
 - These were pre-production findings, not production incidents. Do not attach a financial value to them.
+- The consent-handling and delivery-tracking release went to production in September 2026 and was verified live. Suppression enforcement was built to be enabled later, by configuration, after a period of production observation. More detail is in section 3c.
 
 **Platform Modernization (detail)**
 - Balancing maintainability with production dependencies that could not all move at once.
 - Moved legacy application infrastructure toward supported Node.js and TypeScript versions.
 - Completed a SvelteKit-to-Next.js migration spanning more than 70 files.
 - Improved build and deployment reliability as part of the modernization work.
+
+## 3c. Day-to-day engineering work at CDLLife
+From Lia's work-history exports. Much of her work was not one named project. It was a steady stream of production issues, client-reported bugs, peer code reviews, and features across the monorepo. Unless a figure is described as production, it was measured on a nightly development copy of production data. The exports were reconstructed from her Claude Code session history, so they cover work done in sessions, not meetings or Slack.
+
+**Pace and scope**
+- The engineering team had once been about 13 developers, roughly 8 of them on lead generation. In her final year it was 4 developers, 2 of them on lead generation. The other lead generation developer focused on CDLConnect and backend work, so Lia covered most of the rest of the lead generation monorepo, which meant moving quickly across many areas. She still worked on CDLConnect, did only light work on the mobile app and its API, and otherwise worked in most, if not all, of the other projects in the monorepo.
+- Example: from August 12 to September 3, 2026 (23 days, 17 working days) she worked across 21 branches in the monorepo and nine GitHub issues. That included a production release, a production incident, a four-branch remediation, and several peer reviews.
+
+**A sitemap that had silently failed for two months (production incident)**
+- Reported as an SEO question: Google traffic had fallen after changes made in March to stop archived jobs being indexed.
+- While verifying, she noticed the sitemap's last-modified date had not moved since mid June. The nightly job had been crashing every night for about 64 nights. Her first read of the March problem (an overlay causing mass soft 404s) was wrong, and Search Console data corrected it.
+- Cause: after the Node 10 to 16 upgrade of that service (an upgrade Lia had owned), a stream-teardown change made a close handler run twice and crash after the success log.
+- Why nobody noticed: the crash happened after the stats line logged, the storage service discarded the incomplete uploads so the old file stayed in place, and the scheduler recorded when a job started, not whether it succeeded.
+- She separated two events: a March ranking loss that matched archived jobs emitting an invalid expired date (validThrough 1970), and the July deindexing (roughly 450K down to 101K indexed pages per Search Console).
+- Fixes: a run-once guard on the stream finalizer, awaited uploads with a non-zero exit on failure, archived-job dates derived from each job's own history, a 410 Gone for archived pages (which needed a change to a Cloudflare worker that always returned 200 and had not been deployed since 2023), dynamic pruning of 14,751 orphaned sitemap URLs left from 2021 to 2023 runs, a robots.txt, and Sentry reporting for the new failure mode.
+- Deployed August 21 and verified live: the regenerated sitemap listed about 38,000 URLs, and the orphaned files returned 404.
+- She also audited for the same bug shape elsewhere (a database cursor feeding a non-idempotent close handler) and cleared one script with data instead of by reading the code.
+- She declined to call her own earlier hardening the fix, because the old code would probably have completed those uploads anyway.
+
+**SMS consent and deliverability (released to production)**
+- The ask was to sync the do-not-disturb records with Twilio because roughly 20% of a blast audience stalled. Measurement showed the premise was half right: Twilio-side opt-outs were 9 of 2,772,975 messages. The real cause was stale phone data (unreachable handsets, numbers not in service, landlines). She put that at the top of the issue so nobody would merge it expecting the 20% to move.
+- Consent bug: texting START cleared a flag but never removed the do-not-disturb row, so a driver who opted out and back in stayed blocked on every send path. Keyword matching was changed from substring to whole-body, since a substring match would have suppressed anyone writing "there's a truck stop off 80".
+- She estimated that widening the keyword list would add roughly 130% more rows, measured 90 days of real replies, and found about 5%.
+- A delivery-status webhook would have added about 1.44M posts a month. Attaching it only for drivers who have strikes cut that to about 216K (about 85% less), with a no-deploy kill switch.
+- Her reporting script first showed a 0% false-positive rate from a sample of 2 drivers. She changed it to refuse to report a rate below a 100-driver sample. The report also showed the pool-wide suppression rate was 5.6% but the worst client would lose 19.4% of the drivers they were texting.
+- Her manager asked for soft-deletes so the consent history (asked to stop, then asked to resume) is kept. She verified his premise first, implemented it, and flagged that "revert is safe" stopped being true once tombstones existed.
+- She reviewed her own diff, verified each finding before relaying it, and fixed the real ones. One would have frozen the consent history array at its first 50 entries.
+- She found and fixed three existing bugs in the Twilio handler that made the first-ever inbound text to a number unreachable, so a STOP arriving that way was never recorded.
+- She recovered the deliverability work after it turned out to sit in an unreachable merge commit, and hand-patched two files so the compliance work and main's newer commits survived.
+- The consent and delivery-tracking release was merged, deployed, and verified live on production on September 2, 2026 with zero errors. A follow-up branch for suppression enforcement was built and reviewed to be enabled deliberately later, after one to two weeks of production observation. Its design (a per-code suppression window) lets the rollout be staged by configuration alone, and a test asserts that.
+
+**A cross-tenant messaging bug, contained and repaired in production**
+- Reported as a display problem: a client saw messages in a driver's Threads tab that were not theirs. Lia traced it to how network leads are created. They are copies of an existing lead with the client swapped, and the copy kept a pointer to the original client's conversation, so some messages were filed in the wrong client's conversation.
+- She sequenced the response deliberately: contain first (one flag hid the Threads tab, nothing deleted), then stop new cases, then add a check that a conversation belongs to the right client and lead, then repair the existing data.
+- She cleared the offending fields with a denylist, not an allowlist, because lead records have dozens of client-specific fields and an allowlist that missed one would silently degrade lead delivery.
+- The repair script had dry-run, apply, and audit modes and snapshotted every conversation before touching it. The dry run predicted the apply exactly, total message counts were unchanged (moved, not copied or lost), messages removed equaled messages moved, and backup counts matched repaired counts. She demonstrated a rollback from the backup instead of only claiming one.
+- On a development copy of production data the problem covered roughly 7,000 leads and about 18,000 messages. The repair was run in production.
+- End-to-end testing found a gap that reading the code had missed: a lead healed before the repair ran would have been invisible to the repair. She fixed it.
+- She measured a possible race condition instead of guessing, and chose not to fix it because both fixes cost more than the bug (expected collisions of roughly 0.01 to 0.07).
+- She also found a separate, older source of misfiled messages and filed it as its own issue, and filed the field-clearing approach as a pattern problem to solve more generally.
+
+**One ops report, two root causes (ad pipeline errors)**
+- Ops reported 20+ ad pipeline errors a day for a few clients and assumed Facebook. About 60 a day came from four jobs failing every hourly sync. Three of four were not Facebook at all but a stale ad id on Kevel (Adzerk), and one was a Facebook targeting problem.
+- A platform-wide sweep of 996 jobs found 20 jobs across 12 clients with bad ids, not the 4 reported. Most were dormant and would have failed on reactivation.
+- Cause: nothing prevented two syncs running on one job at once. A field named syncTime looked like a lock but nothing ever read it. Evidence: 16 of 20 orphan and recorded flight-id pairs differed by exactly 1. She added a lock claimed only when a sync needs to create something, plus self-healing. She also found a counter that had never worked because its field was never declared on the schema (mongoose strict mode silently dropped every write).
+- She traced why duplicate syncs happen (a batch of ten messages going invisible at once, handled one by one) and recommended a batch size of 1 and a visibility heartbeat.
+- The Facebook cause: for a large hiring-area list, the computed circle center landed in Mexico, and Facebook rejects the whole ad set if one location is outside the declared country. She snapped out-of-country centers to the nearest in-circle zip code and validated against Facebook's validate-only API: 5 jobs, 397 circles, exactly one circle moved (4.2 miles).
+- She made the ops alerts readable (the real provider error, the job id) and throttled repeats to once per 24 hours per job and error signature.
+- She split the work into four pull requests with a stated merge order, separating "repair the existing damage" from "fix the cause". All four were reviewed and the work was later deployed.
+
+**A settings save that failed for an unrelated reason**
+- A client could not save any change in Custom Field Settings. The cause had nothing to do with custom fields: a feature-flag prerequisite check ran against the whole merged feature set instead of only what changed, and the settings screen saves the whole client document. One client had a feature enabled without its prerequisite, so every save failed.
+- The failure was invisible because the API returned HTTP 200 with an Error whose message does not serialize, so the user saw a blank error. She proved the cause by running the real middleware against the live document.
+- Fix: validate only the change, surface the real message, and add a self-healing step to the nightly job. 12 companies had the same drift and 2 were active and routing leads into a flow whose parent feature was off.
+- She declined to copy a fix from another branch after measuring that it would pull in about 600 lines, including live phone-number purchasing.
+
+**Smaller production bugs with the investigation attached**
+- A custom screening question was not filtering: if the question config was not loaded, the code silently assumed "yes" qualified, which inverted the client's intent. One of thirteen lead queries omitted the config. She verified the fix end to end through the real lead endpoint, and caught a regression in her own change that could have applied one client's questions to another client's lead.
+- A directory field for Class B CDL was invisible because it was never declared on the schema. The person who asked proposed a portal setting that would have published "Class A" for a Class B carrier. She built a migration (99 of 4,294 records), then deleted it when the decision was no bulk changes.
+- A featured image failed to render because of a copy-paste operator inversion in a render guard. Before recommending the fix she measured that none of 314 jobs relied on the buggy branch.
+- A call-lead complaint looked like unanswered calls in BigQuery, but the raw records showed the calls were answered and matched the client's own stopwatch. The question belonged with the account team.
+- Student site search filters returned nothing because a query-string library turned booleans into the string "true", and a second bug needed two clicks because a full-screen overlay swallowed the first.
+- A one-line feed pause led her to find that a failing, unrelated project in the build matrix had been silently skipping the deploy step for every merge, and that merging to main only ever deployed to staging, with production a manual promote. She traced this from the code and release history, and corrected her own earlier claim once it was clear.
+- A 394-job explosion from one client's XML feed (three distinct ads) was rolled up to 3 jobs. She asked the requester which grouping he wanted while it was still cheap to change.
+- Earlier work (April and May 2026): a text-blast option to exclude drivers who already applied to the same client (the largest source of reapplies wasting client spend), a cost-per-sent-lead stats fix (pending leads were being counted as sent), and a review of a peer's SQL that caught a six-row over-exclusion the author's tests had missed.
+
+**Platform and operations projects**
+- Post-apply provisioning reconciler (July 2026): found two incompatible definitions of a "CDLCP client" in the system (309 clients versus 179, 176 in both), so the nightly job and the new reconciler would have fought. She chose non-destructive disable semantics and proved the reconciler idempotent by running it twice. A guard she verified prevented about 47 real phone-number purchases during testing.
+- Recruiter messaging and number provisioning (July 2026): two-way RCS and SMS between recruiters and drivers, per-client Twilio number provisioning, a phone-number normalization migration, and audit scripts. It enforced the rule that a lead only enters the new flow once its company has a working SMS number.
+- Image cost reduction (CloudFront): image delivery was costing roughly $2,400 a month, about 30 TB of bandwidth a month (around $25K to $30K a year), while storage was about $12 a month. Her manager mentioned the spend. He did not assign it. She took it up and pushed for a review of where it was going. Working from the code alone, with no AWS access needed, she found the cause: images served at full size (around 1 MB where about 60 KB would do) through paths that skipped the existing resizing service. The mobile app feed was the largest single source (roughly 13.7 TB of the monthly total, about 1.27 MB per request on average), and the job board accounted for roughly 15.9 TB.
+- Her first hypothesis for the job board (resize calls forcing PNG output) did not survive a refreshed sweep. All 43 call sites that forced PNG were logos, and the resizer already served JPEG for photos. She dropped that change, skipped a resize that would have made one poster image bigger (43 KB to 59 KB), called a hero image resize marginal (236 KB to 131 KB), and put the work into per-company photos in modals, where each company has its own large originals. She also added resize helpers, a sharp-based upload optimizer, and a backfill for historic images. The mobile-app changes did nothing until submitted to the app store, which let them ship without an app release.
+- Dependency risk report: deduplicated 13 critical supply-chain alerts across four deployments and separated fixes that could ship now from ones that needed larger migrations.
+- Scheduled-job audit: the visible scheduler list was about 56 entries but five were wrappers, making the real surface about 95 scripts. One entry had been broken for 17 months, throwing a module-not-found error every morning while the dashboard showed a last-run time. She argued that output freshness (table last-modified times), not process exit status, is the signal that catches this.
+
+**Peer review**
+- One review found that a timeout PR did not achieve its stated goal and regressed one case, then she applied a minimum-diff fix herself and listed what she deliberately left out.
+- Another review of a driver-app PR was organized by what each item needs from the author (blockers, decisions, spec gaps, bugs with causes) with her confidence labeled per finding, and she verified one claim in the author's favor.
+- In one review she withdrew three of her own claims after re-checking them link by link when challenged.
+
+**Working with AI tools**
+- She used Claude Code regularly to investigate, review her own diffs, and draft pull request descriptions, and checked claims against the code and data before relaying them.
+- Example: she scoped a GitHub issue for Claude to implement as discovery with verification steps, rejected an admin-panel change in the result that had never been approved, and proved two resulting branches equivalent with a 12-case harness instead of reading the diff.
+- She connected BigQuery and Mongo MCP servers for investigations.
+
+**How this shows up repeatedly**
+- A narrow ticket gets measured, and the measurement changes the ticket. Examples: "sync DND with Twilio" became a measured failure rate and a finding that a signal was being discarded. "Did we break our SEO in March?" became a two-month silent production outage. "These alerts are annoying" became two unrelated root causes and a sweep that found five times more affected jobs than reported.
+- She separates fixing the instances from fixing the cause, and ships them as different pull requests.
+- She attaches the caveat to a number at the moment she hands it over (lifetime versus recent, per-message versus per-driver, dev copy versus production).
 
 ## 4. How I Think and Work
 

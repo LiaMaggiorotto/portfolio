@@ -2,7 +2,7 @@
 
 A small Cloudflare Worker that answers questions about Lia's work. The site itself is static (GitHub Pages), so the chatbot's API lives here.
 
-- `src/knowledge/` holds facts. Edit these to change what the bot knows.
+- `src/knowledge.js` holds the facts. Edit it to change what the bot knows.
 - `src/prompt.js` holds behavior. Edit this to change how it talks.
 - Project write-ups come from `../src/lib/projects.js`, so updating a project on the site updates the bot after the next deploy.
 

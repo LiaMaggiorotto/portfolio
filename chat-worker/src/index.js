@@ -70,7 +70,10 @@ export default {
     const client = new Anthropic({ apiKey: env.ANTHROPIC_API_KEY });
     const stream = client.messages.stream({
       model: MODEL,
-      max_tokens: 700,
+      max_tokens: 1500,
+      // Haiku 5.5 thinks by default and thinking counts toward max_tokens.
+      // Answers come from a fixed knowledge base, so thinking is off.
+      thinking: { type: "disabled" },
       system: [{ type: "text", text: SYSTEM_PROMPT, cache_control: { type: "ephemeral" } }],
       messages,
     });
@@ -79,8 +82,10 @@ export default {
     const readable = new ReadableStream({
       async start(controller) {
         stream.on("text", (t) => controller.enqueue(enc.encode(t)));
+        stream.on("error", (e) => console.error("stream error:", e?.status, e?.message));
         try {
-          await stream.finalMessage();
+          const final = await stream.finalMessage();
+          console.log("chat done:", final.stop_reason, JSON.stringify(final.usage));
         } catch (err) {
           console.error("Anthropic request failed:", err?.status, err?.message);
           controller.enqueue(enc.encode("\n\n" + UNAVAILABLE));
@@ -88,6 +93,7 @@ export default {
         controller.close();
       },
       cancel() {
+        console.warn("client closed the stream early");
         stream.abort();
       },
     });
