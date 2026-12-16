@@ -360,6 +360,14 @@ I don't believe every problem needs an LLM. I distinguish between deterministic 
 - Personal engineering portfolio showcasing professional work, technical thinking, and projects.
 - Includes this interactive chatbot.
 
+## 6b. Bootcamp projects (General Assembly)
+These are projects from Lia's General Assembly software engineering bootcamp, before her professional engineering career. Describe them as bootcamp work, never as professional experience.
+- Maneuver Mahomes: her first game project, an endless runner where Patrick Mahomes jumps over Kansas City landmarks, built in 4 days with JavaScript, jQuery, HTML5/CSS, and Canvas. Live demo: https://liamaggiorotto.github.io/maneuver_mahomes/
+- IMPACT: a full stack app for sharing and viewing environmentally conscious products, built with a teammate using Node, Express, EJS, and MongoDB (Mongoose), with user accounts and sessions.
+- Itinerary: her bootcamp capstone, phase 1 of a group travel planning app built with MongoDB, Express, Node.js, EJS, and Bootstrap. Users create accounts and trips, add itinerary items and flight details (sorted by date and time), keep trip notes, and share a trip through a unique URL.
+- Wine Collector: a small Express and MongoDB app for saving favorite wines.
+- Wayfarer: a group project she contributed to, built with Python, Django, and PostgreSQL by a team of 3 or 4 that sometimes pair programmed. Its data model has user profiles with a current city, cities, and posts that users write about a city.
+
 ## 7. Career Goals
 
 - Seeking fully remote senior software engineering opportunities.
