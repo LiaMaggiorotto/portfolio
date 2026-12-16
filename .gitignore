@@ -30,3 +30,10 @@ vite.config.ts.timestamp-*
 # Chat worker
 .dev.vars
 .wrangler
+
+# Wrangler also reads per-environment secret files like .dev.vars.staging
+.dev.vars*
+
+# Logs and other editors
+*.log
+.idea/
