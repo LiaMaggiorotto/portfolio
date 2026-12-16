@@ -3,7 +3,7 @@
 
   const API_URL = import.meta.env.VITE_CHAT_API_URL;
   const UNAVAILABLE =
-    "Chat isn't available right now. Please connect with Lia on LinkedIn (linkedin.com/in/liamaggiorotto) or email liamaggiorotto@gmail.com.";
+    "Oops! Chat isn't available right now. Please connect with Lia on LinkedIn (linkedin.com/in/liamaggiorotto) or email liamaggiorotto@gmail.com.";
 
   const suggestions = [
     "What is Lia best at?",
@@ -83,19 +83,48 @@
 {#if API_URL}
   <div class="chat">
     {#if open}
-      <div class="panel" role="dialog" aria-label="Ask about Lia">
+      <div class="panel" role="dialog" aria-label="Get to know Lia">
         <header>
-          <div class="avatar" aria-hidden="true">LM</div>
+          <div class="avatar" aria-hidden="true">
+            <svg
+              width="30"
+              height="30"
+              viewBox="0 0 48 48"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+            >
+              <rect x="10" y="3" width="28" height="20" rx="9" />
+              <path d="M10 9.5H8.5a3.5 3.5 0 0 0 0 7H10" />
+              <path d="M38 9.5h1.5a3.5 3.5 0 0 1 0 7H38" />
+              <path d="M16.5 15q2.5-3.5 5 0" />
+              <path d="M26.5 15q2.5-3.5 5 0" />
+              <rect x="12" y="26" width="24" height="15" rx="7.5" />
+              <path d="M12 30H8.5v5" />
+              <circle cx="8.5" cy="37.5" r="2.5" />
+              <path d="M36 30h3.5v5" />
+              <circle cx="39.5" cy="37.5" r="2.5" />
+              <path d="M21 41v.5a3 3 0 0 0 6 0V41" />
+              <path
+                transform="translate(24 33.6) scale(1.2) translate(-24 -31.3)"
+                d="M24 35.5c-3.5-2.4-5-4-5-5.8a2.6 2.6 0 0 1 5-1.1 2.6 2.6 0 0 1 5 1.1c0 1.8-1.5 3.4-5 5.8z"
+                fill="currentColor"
+                stroke="none"
+              />
+            </svg>
+          </div>
           <div class="title">
-            <strong>Ask about Lia</strong>
-            <span>I know her CV and projects</span>
+            <strong>Get to know Lia</strong>
+            <span>Projects, technical decisions, and the thinking behind them</span>
           </div>
           <button class="close" onclick={() => toggle(false)} aria-label="Close chat">×</button>
         </header>
 
         <div class="messages" bind:this={listEl} aria-live="polite">
           <div class="bubble bot">
-            Hi! I'm Lia's guide. Ask me about her experience, skills, or projects.
+            Hi! I can help you get a better sense of how Lia works as an engineer. Ask me anything!
           </div>
 
           {#each messages as m}
@@ -139,7 +168,21 @@
       </div>
     {:else}
       <button class="launcher" onclick={() => toggle(true)} aria-label="Open chat about Lia">
-        Ask about Lia
+        <svg
+          class="launcher-icon"
+          width="16"
+          height="16"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="1.75"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+          aria-hidden="true"
+        >
+          <path d="M7.9 20A9 9 0 1 0 4 16.1L2 22Z" />
+        </svg>
+        Get to know Lia
       </button>
     {/if}
   </div>
@@ -153,9 +196,25 @@
     z-index: 110;
     color: var(--color-espresso-martini);
     font-family: var(--font-fira);
+    /* Plays once when the page loads. It lives on the wrapper so it does not
+       replay each time the panel closes and the launcher comes back. */
+    animation: chat-in 0.6s ease-out 1.2s both;
+  }
+  @keyframes chat-in {
+    from {
+      opacity: 0;
+      transform: translateY(12px);
+    }
+    to {
+      opacity: 1;
+      transform: translateY(0);
+    }
   }
 
   .launcher {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
     background: var(--color-espresso-martini);
     color: var(--color-whipped-cream);
     border: 0;
@@ -170,6 +229,10 @@
   }
   .launcher:hover {
     background: var(--color-mocha-latte);
+  }
+  .launcher-icon {
+    flex-shrink: 0;
+    opacity: 0.85;
   }
 
   .panel {
@@ -199,9 +262,7 @@
     color: var(--color-whipped-cream);
     display: grid;
     place-items: center;
-    font-family: var(--font-fraunces);
-    font-size: 14px;
-    letter-spacing: 0.04em;
+    flex-shrink: 0;
   }
   .title {
     display: flex;
@@ -217,6 +278,7 @@
   .title span {
     font-size: 11px;
     opacity: 0.7;
+    text-wrap: balance;
   }
   .close {
     width: 32px;
@@ -355,6 +417,7 @@
   }
 
   @media (prefers-reduced-motion: reduce) {
+    .chat,
     .typing i {
       animation: none;
     }

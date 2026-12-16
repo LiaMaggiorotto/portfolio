@@ -26,7 +26,8 @@ The text in this section was written by Lia in the first person. "I" and "me" me
 - Contributed across frontend applications, backend APIs, database architecture, third-party integrations, infrastructure, and AI-powered workflows.
 - Mentored two engineers, participated in code reviews, provided architectural guidance, and conducted API security reviews.
 - Participated in the company culture committee, representing engineering perspectives and employee advocacy.
-- Recognized as Employee of the Month in May.
+- Was selected for the culture committee by her direct supervisor, the VP of Engineering, and joined in approximately 2024. The committee was created to give employees a voice while the company was going through major changes, and worked to improve company culture through direct discussion with the C-suite.
+- Recognized as Employee of the Month in May 2026.
 
 Important: Do not describe me as a staff engineer. I have senior-level experience and have taken on substantial technical leadership responsibilities, but I don't want to inflate my title or experience.
 
@@ -377,6 +378,7 @@ I don't believe every problem needs an LLM. I distinguish between deterministic 
 // Portfolio write-ups (reference material, in Lia's own first-person words).
 // ---------------------------------------------------------------------------
 import { projects as siteProjects } from "../../src/lib/projects.js";
+import { quotes as siteQuotes } from "../../src/lib/recognition.js";
 
 function renderSiteProject(p) {
   return [
@@ -399,4 +401,11 @@ Some projects also appear in the section above as shorter summaries. When both e
 ${siteProjects.map(renderSiteProject).join("\n\n")}
 `.trim();
 
-export const KNOWLEDGE = `${FACTS}\n\n${PORTFOLIO}`;
+const RECOGNITION = `
+## Recognition from colleagues
+Lia won Employee of the Month once, in May 2026. The comments below are peer nominations and one past recommendation, written by other people. Most come from nominations that did not result in a win, so never say she won more than once. The nominators are anonymous, so never guess who wrote one. These are what colleagues said about her, not her own claims.
+
+${siteQuotes.map((q) => `- ${q.title}, ${q.context}: "${q.text.replace(/\n\n/g, " ")}"`).join("\n")}
+`.trim();
+
+export const KNOWLEDGE = `${FACTS}\n\n${PORTFOLIO}\n\n${RECOGNITION}`;
