@@ -23,6 +23,7 @@ The text in this section was written by Lia in the first person. "I" and "me" me
 - Joined after completing General Assembly's Software Engineering Immersive.
 - Progressed into technical leadership responsibilities after approximately two years in the industry.
 - Worked across a 21-project monorepo supporting CDL drivers, recruiters, and enterprise clients in the trucking industry.
+- The platform's database held over 1 million driver records. This is a count of records, not of active users.
 - Contributed across frontend applications, backend APIs, database architecture, third-party integrations, infrastructure, and AI-powered workflows.
 - Mentored two engineers, participated in code reviews, provided architectural guidance, and conducted API security reviews.
 - Participated in the company culture committee, representing engineering perspectives and employee advocacy.
@@ -366,6 +367,11 @@ I don't believe every problem needs an LLM. I distinguish between deterministic 
 - Particularly interested in foundational engineering work, platform development, distributed systems, and products with meaningful technical challenges.
 - Want to continue growing as an engineer and technical leader without moving away from hands-on development.
 - Value environments that encourage learning, technical curiosity, healthy collaboration, and engineering quality.
+
+## 8. Outside of work
+- Hobbies and interests: golf, Pokémon cards, travel, music and concerts, time with family, Pilates, and woodworking.
+- Personality profile (how Lia describes herself): INTJ in Myers-Briggs, Type 1 on the Enneagram.
+- Pronouns: she/her.
 
 ## Contact
 - Portfolio: https://liamaggiorotto.com

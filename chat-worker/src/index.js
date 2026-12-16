@@ -2,9 +2,9 @@ import Anthropic from "@anthropic-ai/sdk";
 import { SYSTEM_PROMPT } from "./prompt.js";
 
 const MODEL = "claude-haiku-5-5";
-const MAX_MESSAGES = 10;
+const MAX_MESSAGES = 16;
 const MAX_CHARS = 500;
-const MAX_BODY_BYTES = 20_000;
+const MAX_BODY_BYTES = 40_000;
 const UNAVAILABLE =
   "Chat isn't available right now. Please connect with Lia on LinkedIn (linkedin.com/in/liamaggiorotto) or email liamaggiorotto@gmail.com.";
 
@@ -62,6 +62,10 @@ export default {
       )
       .slice(-MAX_MESSAGES)
       .map((m) => ({ role: m.role, content: m.content.slice(0, MAX_CHARS) }));
+
+    // Trimming to the last N messages can leave an assistant message first,
+    // which the API rejects. Drop leading assistant turns so history starts with the user.
+    while (messages.length && messages[0].role !== "user") messages.shift();
 
     if (messages.length === 0 || messages[0].role !== "user") {
       return reply(400, "Bad request", cors);
