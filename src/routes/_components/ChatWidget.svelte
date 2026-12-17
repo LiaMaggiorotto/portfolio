@@ -416,6 +416,22 @@
     }
   }
 
+  /* iOS zooms the page when a focused input is under 16px. On touch screens the
+     form is set at 16px and scaled to 13px (16 * 0.8125). A transform does not
+     change layout size, so the width is divided by the scale to fill the panel. */
+  @media (pointer: coarse) {
+    form {
+      width: calc(100% / 0.8125);
+      transform: scale(0.8125);
+      transform-origin: left top;
+      margin-bottom: -0.7rem; /* gives back the space the scale-down leaves below */
+    }
+    form input,
+    form button {
+      font-size: 16px;
+    }
+  }
+
   @media (prefers-reduced-motion: reduce) {
     .chat,
     .typing i {
