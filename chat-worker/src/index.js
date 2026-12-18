@@ -29,6 +29,15 @@ const reply = (status, text, headers = {}) =>
     headers: { "Content-Type": "application/json", ...headers },
   });
 
+// One data point per chat. Counts, timing, tokens and country only, never message text.
+function track(env, request, outcome, startedAt, extra = {}) {
+  env.CHAT_ANALYTICS?.writeDataPoint({
+    indexes: ["chat"],
+    blobs: [outcome, request.headers.get("CF-IPCountry") ?? "unknown", extra.stopReason ?? ""],
+    doubles: [Date.now() - startedAt, extra.messageCount ?? 0, extra.inputTokens ?? 0, extra.outputTokens ?? 0],
+  });
+}
+
 export default {
   async fetch(request, env) {
     const cors = corsFor(request.headers.get("Origin") ?? "", env);
@@ -71,6 +80,14 @@ export default {
       return reply(400, "Bad request", cors);
     }
 
+    const startedAt = Date.now();
+    // An aborted stream also rejects finalMessage(), so only the first outcome is recorded.
+    let tracked = false;
+    const trackOnce = (outcome, at, extra) => {
+      if (tracked) return;
+      tracked = true;
+      track(env, request, outcome, at, extra);
+    };
     const client = new Anthropic({ apiKey: env.ANTHROPIC_API_KEY });
     const stream = client.messages.stream({
       model: MODEL,
@@ -90,14 +107,22 @@ export default {
         try {
           const final = await stream.finalMessage();
           console.log("chat done:", final.stop_reason, JSON.stringify(final.usage));
+          trackOnce("ok", startedAt, {
+            stopReason: final.stop_reason,
+            messageCount: messages.length,
+            inputTokens: final.usage?.input_tokens,
+            outputTokens: final.usage?.output_tokens,
+          });
         } catch (err) {
           console.error("Anthropic request failed:", err?.status, err?.message);
+          trackOnce("error", startedAt, { messageCount: messages.length });
           controller.enqueue(enc.encode("\n\n" + UNAVAILABLE));
         }
         controller.close();
       },
       cancel() {
         console.warn("client closed the stream early");
+        trackOnce("aborted", startedAt, { messageCount: messages.length });
         stream.abort();
       },
     });

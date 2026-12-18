@@ -5,7 +5,12 @@ workers_dev = true
 
 [vars]
 # Browser origins allowed to call the API. For local dev, override in .dev.vars.
-ALLOWED_ORIGINS = "https://liamaggiorotto.com,https://www.liamaggiorotto.com"
+ALLOWED_ORIGINS = "https://liamaggiorotto.com"
+
+# Usage analytics (counts, latency, tokens, country). No message text is stored.
+[[analytics_engine_datasets]]
+binding = "CHAT_ANALYTICS"
+dataset = "chat_events"
 
 # Per-IP limit: 10 requests per 60 seconds.
 [[ratelimits]]
