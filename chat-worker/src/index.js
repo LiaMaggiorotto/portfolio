@@ -130,6 +130,7 @@ export default {
         let head = "";
         let headDone = false;
         let meta = null;
+        let trimLeading = false; // swallow the blank line(s) that follow the metadata line
         const releaseHead = () => {
           if (headDone) return;
           headDone = true;
@@ -140,11 +141,19 @@ export default {
           }
           const rest = head.replace(META_LINE, "");
           if (rest) controller.enqueue(enc.encode(rest));
+          trimLeading = !rest;
         };
         const metaExtra = () => ({ category: meta?.category, answered: meta?.answered });
 
         stream.on("text", (t) => {
-          if (headDone) return controller.enqueue(enc.encode(t));
+          if (headDone) {
+            if (trimLeading) {
+              t = t.replace(/^\s+/, "");
+              if (!t) return;
+              trimLeading = false;
+            }
+            return controller.enqueue(enc.encode(t));
+          }
           head += t;
           // If the line never shows up, release after 80 chars so the answer is not held back.
           if (head.includes("]]") || head.length > 80) releaseHead();

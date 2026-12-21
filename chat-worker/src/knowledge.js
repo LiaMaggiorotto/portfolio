@@ -10,7 +10,7 @@ The text in this section was written by Lia in the first person. "I" and "me" me
 ## 1. Professional Background
 
 **Current professional positioning**
-- Full-stack software engineer with 5+ years of professional engineering experience.
+- Full-stack software engineer with 5+ years (almost 6 years) of professional engineering experience.
 - Senior-level experience with technical leadership responsibilities.
 - Full-stack engineer. Her biggest strengths are JavaScript-based front ends like Svelte, REST APIs, and databases like MongoDB.
 - Describes herself as a top performer who is always ready to take on new knowledge and new tasks, and as an active learner.
