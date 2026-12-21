@@ -203,8 +203,9 @@ export default {
           if (headDone) return;
           headDone = true;
           const m = head.match(META_LINE);
-          // "prior" is the placeholder shown on earlier turns, so a copy of it is not a real category.
-          if (m && m[1].toLowerCase() !== "prior") {
+          // "prior" is the placeholder shown on earlier turns and "unknown" is a placeholder the model
+          // should not use, so neither is a real category. Both fall through to the missing-meta default.
+          if (m && !["prior", "unknown"].includes(m[1].toLowerCase())) {
             meta = { category: m[1].toLowerCase(), answered: m[2].toLowerCase() };
           }
           const rest = head.replace(META_LINE, "");
