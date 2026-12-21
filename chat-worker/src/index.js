@@ -29,11 +29,23 @@ const reply = (status, text, headers = {}) =>
     headers: { "Content-Type": "application/json", ...headers },
   });
 
+// Matches the model's leading metadata line, e.g. "[[meta: tech-stack | yes]]".
+const META_LINE = /^\s*\[\[meta:\s*([a-z0-9-]{1,32})\s*\|\s*(yes|no)\s*\]\]\s*/i;
+
+const META_REMINDER =
+  "(Internal reminder: begin your reply with the [[meta: category | answered]] line for this latest question. Choose the category fresh and do not copy a value from earlier turns.)";
+
 // One data point per chat. Counts, timing, tokens and country only, never message text.
 function track(env, request, outcome, startedAt, extra = {}) {
   env.CHAT_ANALYTICS?.writeDataPoint({
     indexes: ["chat"],
-    blobs: [outcome, request.headers.get("CF-IPCountry") ?? "unknown", extra.stopReason ?? ""],
+    blobs: [
+      outcome,
+      request.headers.get("CF-IPCountry") ?? "unknown",
+      extra.stopReason ?? "",
+      extra.category ?? "unknown",
+      extra.answered ?? "unknown",
+    ],
     doubles: [Date.now() - startedAt, extra.messageCount ?? 0, extra.inputTokens ?? 0, extra.outputTokens ?? 0],
   });
 }
@@ -80,6 +92,17 @@ export default {
       return reply(400, "Bad request", cors);
     }
 
+    // History reaches us without the metadata line (it is stripped before the client sees it),
+    // so on later turns the model copies that pattern and skips the line. Show the pattern on
+    // earlier assistant turns and remind the model on the latest user turn.
+    const apiMessages = messages.map((m, i) => {
+      if (m.role === "assistant") return { role: "assistant", content: `[[meta: prior | yes]]\n${m.content}` };
+      if (i === messages.length - 1) {
+        return { role: "user", content: [{ type: "text", text: m.content }, { type: "text", text: META_REMINDER }] };
+      }
+      return m;
+    });
+
     const startedAt = Date.now();
     // An aborted stream also rejects finalMessage(), so only the first outcome is recorded.
     let tracked = false;
@@ -96,26 +119,52 @@ export default {
       // Answers come from a fixed knowledge base, so thinking is off.
       thinking: { type: "disabled" },
       system: [{ type: "text", text: SYSTEM_PROMPT, cache_control: { type: "ephemeral", ttl: "1h" } }],
-      messages,
+      messages: apiMessages,
     });
 
     const enc = new TextEncoder();
     const readable = new ReadableStream({
       async start(controller) {
-        stream.on("text", (t) => controller.enqueue(enc.encode(t)));
+        // The model opens each reply with a metadata line, [[meta: category | answered]].
+        // Hold the first chunks until it is complete, record it, and forward only the answer.
+        let head = "";
+        let headDone = false;
+        let meta = null;
+        const releaseHead = () => {
+          if (headDone) return;
+          headDone = true;
+          const m = head.match(META_LINE);
+          // "prior" is the placeholder shown on earlier turns, so a copy of it is not a real category.
+          if (m && m[1].toLowerCase() !== "prior") {
+            meta = { category: m[1].toLowerCase(), answered: m[2].toLowerCase() };
+          }
+          const rest = head.replace(META_LINE, "");
+          if (rest) controller.enqueue(enc.encode(rest));
+        };
+        const metaExtra = () => ({ category: meta?.category, answered: meta?.answered });
+
+        stream.on("text", (t) => {
+          if (headDone) return controller.enqueue(enc.encode(t));
+          head += t;
+          // If the line never shows up, release after 80 chars so the answer is not held back.
+          if (head.includes("]]") || head.length > 80) releaseHead();
+        });
         stream.on("error", (e) => console.error("stream error:", e?.status, e?.message));
         try {
           const final = await stream.finalMessage();
-          console.log("chat done:", final.stop_reason, JSON.stringify(final.usage));
+          releaseHead(); // very short replies may end before the check above fires
+          console.log("chat done:", final.stop_reason, JSON.stringify(final.usage), JSON.stringify(meta));
           trackOnce("ok", startedAt, {
             stopReason: final.stop_reason,
             messageCount: messages.length,
             inputTokens: final.usage?.input_tokens,
             outputTokens: final.usage?.output_tokens,
+            ...metaExtra(),
           });
         } catch (err) {
           console.error("Anthropic request failed:", err?.status, err?.message);
-          trackOnce("error", startedAt, { messageCount: messages.length });
+          releaseHead();
+          trackOnce("error", startedAt, { messageCount: messages.length, ...metaExtra() });
           controller.enqueue(enc.encode("\n\n" + UNAVAILABLE));
         }
         controller.close();
