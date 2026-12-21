@@ -17,3 +17,8 @@ dataset = "chat_events"
 name = "CHAT_LIMITER"
 namespace_id = "1001"
 simple = { limit = 10, period = 60 }
+
+# Observability
+[observability.logs]
+enabled = true
+invocation_logs = true

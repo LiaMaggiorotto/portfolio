@@ -16,8 +16,8 @@ function corsFor(origin, env) {
   if (!allowed.includes(origin)) return null;
   return {
     "Access-Control-Allow-Origin": origin,
-    "Access-Control-Allow-Methods": "POST, OPTIONS",
-    "Access-Control-Allow-Headers": "Content-Type",
+    "Access-Control-Allow-Methods": "GET, POST, OPTIONS",
+    "Access-Control-Allow-Headers": "Content-Type, Authorization",
     "Access-Control-Max-Age": "86400",
     Vary: "Origin",
   };
@@ -50,12 +50,80 @@ function track(env, request, outcome, startedAt, extra = {}) {
   });
 }
 
+// ---- Private stats endpoint for the /insights page ----
+// Queries Analytics Engine server-side so the read token never reaches the browser.
+// Protected by a shared key (DASHBOARD_KEY). Needs three secrets, see README notes:
+// DASHBOARD_KEY, CF_ACCOUNT_ID, CF_ANALYTICS_TOKEN.
+const textEncoder = new TextEncoder();
+
+function safeEqual(a, b) {
+  const ea = textEncoder.encode(a);
+  const eb = textEncoder.encode(b);
+  if (ea.byteLength !== eb.byteLength) return false;
+  return crypto.subtle.timingSafeEqual(ea, eb);
+}
+
+async function queryAE(env, sql) {
+  const res = await fetch(
+    `https://api.cloudflare.com/client/v4/accounts/${env.CF_ACCOUNT_ID}/analytics_engine/sql`,
+    { method: "POST", headers: { Authorization: `Bearer ${env.CF_ANALYTICS_TOKEN}` }, body: sql },
+  );
+  if (!res.ok) throw new Error(`Analytics Engine query failed: ${res.status}`);
+  const json = await res.json();
+  return json.data ?? [];
+}
+
+async function handleStats(request, env, cors) {
+  if (request.method !== "GET") return reply(405, "Method not allowed", cors);
+  if (!env.DASHBOARD_KEY || !env.CF_ACCOUNT_ID || !env.CF_ANALYTICS_TOKEN) {
+    return reply(500, "Not configured", cors);
+  }
+
+  // Same per-IP limiter as chat, so the key cannot be guessed quickly.
+  if (env.CHAT_LIMITER) {
+    const ip = request.headers.get("CF-Connecting-IP") ?? "unknown";
+    const { success } = await env.CHAT_LIMITER.limit({ key: ip });
+    if (!success) return reply(429, "Too many requests", cors);
+  }
+
+  const supplied = (request.headers.get("Authorization") ?? "").replace(/^Bearer\s+/i, "");
+  if (!safeEqual(supplied, env.DASHBOARD_KEY)) return reply(401, "Unauthorized", cors);
+
+  const requested = Number.parseInt(new URL(request.url).searchParams.get("days") ?? "30", 10);
+  const days = Math.min(Math.max(Number.isFinite(requested) ? requested : 30, 1), 90);
+  const since = `timestamp > NOW() - INTERVAL '${days}' DAY`;
+
+  const queries = {
+    byCategory: `SELECT blob4 AS category, blob5 AS answered, count() AS chats FROM chat_events WHERE ${since} GROUP BY category, answered ORDER BY chats DESC`,
+    outcomes: `SELECT blob1 AS outcome, count() AS chats, avg(double1) AS avg_ms FROM chat_events WHERE ${since} GROUP BY outcome ORDER BY chats DESC`,
+    daily: `SELECT toStartOfInterval(timestamp, INTERVAL '1' DAY) AS day, count() AS chats FROM chat_events WHERE ${since} GROUP BY day ORDER BY day`,
+  };
+
+  // One failed query should not blank the whole dashboard.
+  const entries = await Promise.all(
+    Object.entries(queries).map(async ([name, sql]) => {
+      try {
+        return [name, { rows: await queryAE(env, sql) }];
+      } catch (err) {
+        console.error("stats query failed:", name, err?.message);
+        return [name, { error: true }];
+      }
+    }),
+  );
+
+  return new Response(
+    JSON.stringify({ days, generatedAt: new Date().toISOString(), ...Object.fromEntries(entries) }),
+    { headers: { ...cors, "Content-Type": "application/json", "Cache-Control": "no-store" } },
+  );
+}
+
 export default {
   async fetch(request, env) {
     const cors = corsFor(request.headers.get("Origin") ?? "", env);
     if (!cors) return new Response("Forbidden", { status: 403 });
 
     if (request.method === "OPTIONS") return new Response(null, { status: 204, headers: cors });
+    if (new URL(request.url).pathname === "/stats") return handleStats(request, env, cors);
     if (request.method !== "POST") return reply(405, "Method not allowed", cors);
     if (!env.ANTHROPIC_API_KEY) return reply(500, "Not configured", cors);
 
