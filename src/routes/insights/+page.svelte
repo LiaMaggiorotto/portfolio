@@ -41,8 +41,20 @@
         error = "Too many attempts. Wait a minute and try again.";
         return;
       }
+      if (res.status === 403) {
+        error = "This site is not allowed to call the stats endpoint (check ALLOWED_ORIGINS on the worker).";
+        return;
+      }
+      if (res.status === 404 || res.status === 405) {
+        error = "The deployed worker has no stats route yet. Redeploy it with npx wrangler deploy.";
+        return;
+      }
+      if (res.status === 500) {
+        error = "The worker is missing a secret (DASHBOARD_KEY, CF_ACCOUNT_ID or CF_ANALYTICS_TOKEN).";
+        return;
+      }
       if (!res.ok) {
-        error = "Could not load stats.";
+        error = `Could not load stats (HTTP ${res.status}).`;
         return;
       }
       data = await res.json();
@@ -78,7 +90,8 @@
   const categories = $derived.by(() => {
     const map = new Map();
     for (const r of data?.byCategory?.rows ?? []) {
-      const name = r.category || "unknown";
+      // Older rows were recorded as "unknown"; fold them into the current fallback name.
+      const name = !r.category || r.category === "unknown" ? "missing-meta" : r.category;
       const entry = map.get(name) ?? { name, answered: 0, notAnswered: 0, unknown: 0, total: 0 };
       const n = num(r.chats);
       if (r.answered === "yes") entry.answered += n;

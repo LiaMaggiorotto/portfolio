@@ -43,8 +43,8 @@ function track(env, request, outcome, startedAt, extra = {}) {
       outcome,
       request.headers.get("CF-IPCountry") ?? "unknown",
       extra.stopReason ?? "",
-      extra.category ?? "unknown",
-      extra.answered ?? "unknown",
+      extra.category ?? "missing-meta",
+      extra.answered ?? "missing-meta",
     ],
     doubles: [Date.now() - startedAt, extra.messageCount ?? 0, extra.inputTokens ?? 0, extra.outputTokens ?? 0],
   });

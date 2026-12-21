@@ -142,7 +142,7 @@ I also replaced the broken location filtering with radius-based search. By combi
 
 ## Visibility
 
-Once the new site shipped, marketing had no way to judge whether it was working. Before proposing any new tracking, I audited what was already there: the first-party cpix "Open Pixel" (ID-606028304) was already firing a pageload event on every page, with the data landing in BigQuery, so no new instrumentation was needed. While auditing it I mapped the site's whole tracking stack: cpix, TikTok, Meta, and Google pixels, all injected directly into the SvelteKit HTML shell rather than through npm packages.
+Once the new site shipped, marketing had no way to judge whether it was working. Before proposing any new tracking, I audited what was already there: the first-party cpix "Open Pixel" was already firing a pageload event on every page, with the data landing in BigQuery, so no new instrumentation was needed. While auditing it I mapped the site's whole tracking stack: cpix, TikTok, Meta, and Google pixels, all injected directly into the SvelteKit HTML shell rather than through npm packages.
 
 The raw numbers needed real caveats attached before anyone could quote them, not after. Over a trailing 30-day sample, 208 pageload events came from about 178 distinct device/cookie ids, which I reported as "~178 unique devices/sessions" rather than people, since the id over-counts one person across devices and under-counts cleared cookies and ad-blocked pixels. Bot traffic was in the sample (bingbot showed up directly), so any credible number had to filter crawlers first. The pixel's own aid-update housekeeping events weren't visits and got excluded, and a reported "mobile" flag turned out to be unreliable: one sample row flagged mobile was a Windows desktop.
 
